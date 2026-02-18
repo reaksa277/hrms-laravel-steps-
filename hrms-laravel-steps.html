@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HRMS — Build Steps in Laravel + Filament</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:        #080c14;
+  --bg2:       #0e1420;
+  --bg3:       #141c2e;
+  --card:      #111827;
+  --border:    rgba(255,255,255,.07);
+  --border2:   rgba(255,255,255,.12);
+  --primary:   #38bdf8;
+  --primary2:  #0ea5e9;
+  --green:     #4ade80;
+  --yellow:    #facc15;
+  --purple:    #a78bfa;
+  --red:       #f87171;
+  --orange:    #fb923c;
+  --pink:      #f472b6;
+  --text:      #e2e8f0;
+  --muted:     #64748b;
+  --muted2:    #94a3b8;
+  --radius:    10px;
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'DM Sans', sans-serif;
+  --display:   'Syne', sans-serif;
+}
+
+body{
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  line-height:1.6;
+}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:5px}
+
+/* ── HERO ── */
+.hero{
+  background: linear-gradient(135deg, #080c14 0%, #0c1526 50%, #080c14 100%);
+  border-bottom:1px solid var(--border);
+  padding:60px 40px 48px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+
+.hero::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(ellipse 700px 300px at 50% -50px, rgba(56,189,248,.12), transparent),
+    radial-gradient(ellipse 400px 200px at 20% 120%, rgba(167,139,250,.07), transparent),
+    radial-gradient(ellipse 400px 200px at 80% 110%, rgba(74,222,128,.07), transparent);
+  pointer-events:none;
+}
+
+.hero-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:rgba(56,189,248,.1);
+  border:1px solid rgba(56,189,248,.25);
+  border-radius:20px;
+  padding:5px 14px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--primary);
+  margin-bottom:20px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+}
+
+.hero h1{
+  font-family:var(--display);
+  font-size:clamp(28px, 5vw, 52px);
+  font-weight:800;
+  line-height:1.1;
+  margin-bottom:14px;
+  background:linear-gradient(135deg, #e2e8f0 30%, #38bdf8 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.hero-sub{
+  font-size:16px;
+  color:var(--muted2);
+  max-width:600px;
+  margin:0 auto 28px;
+}
+
+.tech-pills{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--border2);
+  border-radius:6px;
+  padding:5px 12px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--muted2);
+}
+
+/* ── LAYOUT ── */
+.layout{
+  display:grid;
+  grid-template-columns:260px 1fr;
+  min-height:calc(100vh - 280px);
+}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  padding:24px 0;
+  position:sticky;
+  top:0;
+  height:calc(100vh - 280px);
+  overflow-y:auto;
+}
+
+.sidebar-label{
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  color:var(--muted);
+  padding:0 20px 8px;
+  margin-top:12px;
+}
+
+.sidebar-label:first-child{margin-top:0}
+
+.step-link{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 20px;
+  cursor:pointer;
+  transition:all .15s ease;
+  border-left:3px solid transparent;
+  font-size:13px;
+  color:var(--muted2);
+  font-weight:500;
+  user-select:none;
+}
+
+.step-link:hover{
+  background:rgba(255,255,255,.03);
+  color:var(--text);
+}
+
+.step-link.active{
+  border-left-color:var(--primary);
+  background:rgba(56,189,248,.06);
+  color:var(--primary);
+}
+
+.step-num2{
+  width:20px;height:20px;
+  border-radius:50%;
+  background:rgba(255,255,255,.06);
+  color:var(--muted);
+  font-size:10px;
+  font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  font-family:var(--mono);
+}
+
+.step-link.active .step-num2{
+  background:var(--primary);
+  color:#000;
+}
+
+.step-link.done .step-num2{
+  background:var(--green);
+  color:#000;
+}
+
+.step-link.done{color:var(--green)}
+
+/* ── MAIN CONTENT ── */
+.content{
+  padding:40px;
+  max-width:900px;
+}
+
+/* ── STEP PANEL ── */
+.step-panel{display:none}
+.step-panel.active{display:block;animation:fadeSlide .25s ease}
+
+@keyframes fadeSlide{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ── STEP HEADER ── */
+.step-header{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  margin-bottom:32px;
+  padding-bottom:24px;
+  border-bottom:1px solid var(--border);
+}
+
+.step-icon{
+  width:52px;height:52px;
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;
+  flex-shrink:0;
+}
+
+.step-meta{}
+.step-label{
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  color:var(--primary);
+  margin-bottom:4px;
+}
+
+.step-title{
+  font-family:var(--display);
+  font-size:26px;
+  font-weight:800;
+  line-height:1.1;
+}
+
+.step-desc{
+  font-size:14px;
+  color:var(--muted2);
+  margin-top:4px;
+}
+
+/* ── TERMINAL BLOCK ── */
+.terminal{
+  background:#070a0f;
+  border:1px solid rgba(56,189,248,.2);
+  border-radius:var(--radius);
+  margin:20px 0;
+  overflow:hidden;
+  font-family:var(--mono);
+  font-size:13px;
+}
+
+.terminal-bar{
+  background:rgba(255,255,255,.04);
+  border-bottom:1px solid rgba(255,255,255,.06);
+  padding:8px 14px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.terminal-dots{display:flex;gap:6px}
+.t-dot{width:11px;height:11px;border-radius:50%}
+.t-dot.r{background:#ef4444}
+.t-dot.y{background:#eab308}
+.t-dot.g{background:#22c55e}
+
+.terminal-title{
+  flex:1;
+  text-align:center;
+  font-size:11px;
+  color:var(--muted);
+  font-family:var(--sans);
+}
+
+.copy-btn{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:5px;
+  color:var(--muted2);
+  font-family:var(--sans);
+  font-size:11px;
+  padding:3px 8px;
+  cursor:pointer;
+  transition:all .15s ease;
+}
+
+.copy-btn:hover{background:rgba(255,255,255,.12);color:var(--text)}
+.copy-btn.copied{color:var(--green);border-color:var(--green)}
+
+.terminal-body{
+  padding:16px 20px;
+  overflow-x:auto;
+}
+
+.terminal-body pre{
+  margin:0;
+  line-height:1.7;
+  white-space:pre;
+}
+
+/* Syntax tokens */
+.t-cmd   {color:var(--primary)}
+.t-str   {color:var(--green)}
+.t-kw    {color:var(--purple)}
+.t-fn    {color:var(--yellow)}
+.t-cmt   {color:var(--muted);font-style:italic}
+.t-num   {color:var(--orange)}
+.t-cls   {color:var(--pink)}
+.t-prop  {color:var(--primary)}
+.t-op    {color:var(--muted2)}
+.t-plain {color:var(--text)}
+.t-var   {color:var(--orange)}
+.t-arrow {color:var(--red)}
+.t-good  {color:var(--green)}
+.t-path  {color:var(--muted2);font-style:italic}
+
+/* ── CODE FILE BLOCK ── */
+.code-file{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  margin:20px 0;
+  overflow:hidden;
+}
+
+.code-file-header{
+  background:rgba(255,255,255,.03);
+  border-bottom:1px solid var(--border);
+  padding:10px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+
+.file-path{
+  font-family:var(--mono);
+  font-size:12px;
+  color:var(--muted2);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.file-lang{
+  font-size:10px;
+  font-weight:700;
+  padding:2px 7px;
+  border-radius:4px;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+
+.lang-php    {background:rgba(167,139,250,.15);color:#a78bfa}
+.lang-bash   {background:rgba(74,222,128,.12);color:#4ade80}
+.lang-json   {background:rgba(251,191,36,.12);color:#facc15}
+.lang-blade  {background:rgba(251,146,60,.12);color:#fb923c}
+.lang-env    {background:rgba(248,113,113,.12);color:#f87171}
+
+.code-file-body{
+  padding:16px 20px;
+  overflow-x:auto;
+  font-family:var(--mono);
+  font-size:13px;
+  line-height:1.7;
+}
+
+.code-file-body pre{margin:0;white-space:pre}
+
+/* ── INFO BOXES ── */
+.info-box{
+  border-radius:var(--radius);
+  padding:14px 16px;
+  margin:16px 0;
+  display:flex;
+  gap:12px;
+  font-size:13.5px;
+  line-height:1.6;
+}
+
+.info-box.tip    {background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);border-left:3px solid var(--primary)}
+.info-box.warn   {background:rgba(250,204,21,.07);border:1px solid rgba(250,204,21,.2);border-left:3px solid var(--yellow)}
+.info-box.success{background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.2);border-left:3px solid var(--green)}
+.info-box.danger {background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.2);border-left:3px solid var(--red)}
+
+.info-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.info-text strong{display:block;margin-bottom:4px;font-weight:700}
+
+/* ── SECTION HEADING ── */
+.sec-heading{
+  font-family:var(--display);
+  font-size:18px;
+  font-weight:700;
+  margin:28px 0 12px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.sec-heading::after{
+  content:'';
+  flex:1;
+  height:1px;
+  background:var(--border);
+}
+
+/* ── FEATURE GRID ── */
+.feat-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:12px;
+  margin:16px 0;
+}
+
+.feat-card{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  font-size:13px;
+}
+
+.feat-card-icon{font-size:20px;margin-bottom:8px}
+.feat-card-title{font-weight:700;margin-bottom:3px}
+.feat-card-desc{font-size:12px;color:var(--muted2);line-height:1.5}
+
+/* ── MIGRATION TABLE ── */
+.mig-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+  font-family:var(--mono);
+  margin:12px 0;
+}
+
+.mig-table th{
+  text-align:left;
+  padding:8px 12px;
+  border-bottom:1px solid var(--border2);
+  font-size:11px;
+  font-weight:700;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  font-family:var(--sans);
+}
+
+.mig-table td{
+  padding:9px 12px;
+  border-bottom:1px solid var(--border);
+  color:var(--muted2);
+  vertical-align:top;
+}
+
+.mig-table td:first-child{color:var(--yellow)}
+.mig-table td:nth-child(2){color:var(--purple)}
+.mig-table td:nth-child(3){color:var(--muted);font-size:12px;font-style:italic;font-family:var(--sans)}
+
+/* ── ROLE TABLE ── */
+.role-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin:16px 0;
+}
+
+.role-card{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+}
+
+.role-card-header{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:12px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+
+.role-badge{
+  font-size:10px;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:4px;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+
+.rb-admin   {background:rgba(248,113,113,.15);color:#f87171}
+.rb-hr      {background:rgba(250,204,21,.15);color:#facc15}
+.rb-emp     {background:rgba(74,222,128,.15);color:#4ade80}
+
+.role-perms{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted2)}
+.role-perms li::before{content:'✓ ';color:var(--green);font-weight:700}
+.role-perms li.no::before{content:'✗ ';color:var(--red)}
+
+/* ── FLOW DIAGRAM ── */
+.flow{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  margin:16px 0;
+  position:relative;
+}
+
+.flow::before{
+  content:'';
+  position:absolute;
+  left:19px;top:20px;bottom:20px;
+  width:2px;
+  background:linear-gradient(180deg,var(--primary),var(--purple));
+  opacity:.3;
+}
+
+.flow-step{
+  display:flex;
+  gap:16px;
+  align-items:flex-start;
+  padding:12px 0;
+}
+
+.flow-dot{
+  width:40px;height:40px;
+  border-radius:50%;
+  background:var(--bg3);
+  border:2px solid var(--primary);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+  flex-shrink:0;
+  position:relative;
+  z-index:1;
+}
+
+.flow-body{}
+.flow-title{font-weight:700;font-size:14px;margin-bottom:2px}
+.flow-desc{font-size:12.5px;color:var(--muted2)}
+
+/* ── NAV BUTTONS ── */
+.nav-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:40px;
+  padding-top:24px;
+  border-top:1px solid var(--border);
+  gap:12px;
+}
+
+.nav-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 20px;
+  border-radius:var(--radius);
+  border:1px solid var(--border2);
+  background:var(--bg3);
+  color:var(--muted2);
+  font-family:var(--sans);
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .15s ease;
+}
+
+.nav-btn:hover{background:rgba(255,255,255,.06);color:var(--text)}
+
+.nav-btn.primary{
+  background:var(--primary);
+  color:#000;
+  border-color:var(--primary);
+}
+
+.nav-btn.primary:hover{background:var(--primary2)}
+
+.progress-track{
+  flex:1;
+  background:var(--border);
+  border-radius:3px;
+  height:4px;
+  overflow:hidden;
+}
+
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--primary),var(--purple));
+  border-radius:3px;
+  transition:width .4s ease;
+}
+
+/* ── STEP COUNT ── */
+.step-counter{
+  font-size:12px;
+  color:var(--muted);
+  font-family:var(--mono);
+  flex-shrink:0;
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">📘 Full Build Guide</div>
+  <h1>HRMS in Laravel + FilamentPHP</h1>
+  <p class="hero-sub">Step-by-step: Admin, HR, and Employee roles using Filament v3 panels, Livewire, and Spatie Permissions</p>
+  <div class="tech-pills">
+    <div class="pill">🐘 PHP 8.2+</div>
+    <div class="pill">⚡ Laravel 11</div>
+    <div class="pill">🎨 Filament v3</div>
+    <div class="pill">🔥 Livewire v3</div>
+    <div class="pill">🔑 Spatie Permissions</div>
+    <div class="pill">🗄️ MySQL / PostgreSQL</div>
+    <div class="pill">🌊 TailwindCSS</div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-label">Setup</div>
+    <div class="step-link active" data-step="0" onclick="goStep(0)"><div class="step-num2">1</div>Laravel Install</div>
+    <div class="step-link" data-step="1" onclick="goStep(1)"><div class="step-num2">2</div>Filament Install</div>
+    <div class="step-link" data-step="2" onclick="goStep(2)"><div class="step-num2">3</div>Database & Models</div>
+
+    <div class="sidebar-label">Auth & Roles</div>
+    <div class="step-link" data-step="3" onclick="goStep(3)"><div class="step-num2">4</div>Spatie Permissions</div>
+    <div class="step-link" data-step="4" onclick="goStep(4)"><div class="step-num2">5</div>Multi-Panel Setup</div>
+
+    <div class="sidebar-label">Admin Panel</div>
+    <div class="step-link" data-step="5" onclick="goStep(5)"><div class="step-num2">6</div>Employee Resource</div>
+    <div class="step-link" data-step="6" onclick="goStep(6)"><div class="step-num2">7</div>Department Resource</div>
+    <div class="step-link" data-step="7" onclick="goStep(7)"><div class="step-num2">8</div>Payroll Resource</div>
+
+    <div class="sidebar-label">HR Panel</div>
+    <div class="step-link" data-step="8" onclick="goStep(8)"><div class="step-num2">9</div>Leave Management</div>
+    <div class="step-link" data-step="9" onclick="goStep(9)"><div class="step-num2">10</div>Attendance & Recruit</div>
+
+    <div class="sidebar-label">Employee Panel</div>
+    <div class="step-link" data-step="10" onclick="goStep(10)"><div class="step-num2">11</div>Employee Portal</div>
+    <div class="step-link" data-step="11" onclick="goStep(11)"><div class="step-num2">12</div>Widgets & Deploy</div>
+  </nav>
+
+  <!-- CONTENT -->
+  <div class="content" id="content">
+
+    <!-- ══════ STEP 0: Laravel Install ══════ -->
+    <div class="step-panel active" id="panel-0">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(56,189,248,.1)">🚀</div>
+        <div class="step-meta">
+          <div class="step-label">Step 1 — Setup</div>
+          <div class="step-title">Install Laravel 11</div>
+          <div class="step-desc">Scaffold a fresh Laravel project with the required PHP extensions and database</div>
+        </div>
+      </div>
+
+      <div class="info-box tip">
+        <div class="info-icon">💡</div>
+        <div class="info-text"><strong>Prerequisites</strong>PHP 8.2+, Composer 2.x, Node.js 20+, and a MySQL/PostgreSQL database ready to go.</div>
+      </div>
+
+      <div class="sec-heading">1.1 Create the project</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash — terminal</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmt"># Create new Laravel 11 project</span>
+<span class="t-cmd">composer</span> <span class="t-str">create-project</span> laravel/laravel hrms-app
+<span class="t-cmd">cd</span> hrms-app
+
+<span class="t-cmt"># Install Node dependencies</span>
+<span class="t-cmd">npm</span> install
+
+<span class="t-cmt"># Verify PHP version (must be 8.2+)</span>
+<span class="t-cmd">php</span> --version</pre></div>
+      </div>
+
+      <div class="sec-heading">1.2 Configure environment</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📄 .env</div>
+          <div class="file-lang lang-env">ENV</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-prop">APP_NAME</span><span class="t-op">=</span><span class="t-str">HRMSphere</span>
+<span class="t-prop">APP_ENV</span><span class="t-op">=</span><span class="t-str">local</span>
+<span class="t-prop">APP_KEY</span><span class="t-op">=</span><span class="t-cmt"># generated by artisan</span>
+<span class="t-prop">APP_DEBUG</span><span class="t-op">=</span><span class="t-str">true</span>
+<span class="t-prop">APP_URL</span><span class="t-op">=</span><span class="t-str">http://localhost</span>
+
+<span class="t-prop">DB_CONNECTION</span><span class="t-op">=</span><span class="t-str">mysql</span>
+<span class="t-prop">DB_HOST</span><span class="t-op">=</span><span class="t-str">127.0.0.1</span>
+<span class="t-prop">DB_PORT</span><span class="t-op">=</span><span class="t-num">3306</span>
+<span class="t-prop">DB_DATABASE</span><span class="t-op">=</span><span class="t-str">hrms_db</span>
+<span class="t-prop">DB_USERNAME</span><span class="t-op">=</span><span class="t-str">root</span>
+<span class="t-prop">DB_PASSWORD</span><span class="t-op">=</span><span class="t-str">secret</span></pre></div>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash — generate key + migrate</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan key:generate
+<span class="t-cmd">php</span> artisan migrate</pre></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" disabled>← Previous</button>
+        <div class="progress-track"><div class="progress-fill" style="width:8%"></div></div>
+        <span class="step-counter">1 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(1)">Next: Filament Install →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 1: Filament Install ══════ -->
+    <div class="step-panel" id="panel-1">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(167,139,250,.1)">🎨</div>
+        <div class="step-meta">
+          <div class="step-label">Step 2 — Setup</div>
+          <div class="step-title">Install FilamentPHP v3</div>
+          <div class="step-desc">Add Filament, configure the admin panel provider, and scaffold the first super-admin user</div>
+        </div>
+      </div>
+
+      <div class="sec-heading">2.1 Require Filament packages</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash — composer</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmt"># Core Filament v3 + panels + forms + tables + notifications</span>
+<span class="t-cmd">composer</span> require filament/filament:<span class="t-str">"^3.0"</span> -W
+
+<span class="t-cmt"># Install Filament into the project (publishes config, assets)</span>
+<span class="t-cmd">php</span> artisan filament:install --panels
+
+<span class="t-cmt"># Publish Filament assets</span>
+<span class="t-cmd">php</span> artisan vendor:publish --tag=filament-config</pre></div>
+      </div>
+
+      <div class="sec-heading">2.2 Create first admin user</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash — seed admin</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan make:filament-user
+<span class="t-cmt"># Name:  Alex Donovan</span>
+<span class="t-cmt"># Email: admin@hrms.app</span>
+<span class="t-cmt"># Pass:  password</span></pre></div>
+      </div>
+
+      <div class="sec-heading">2.3 Make User model Filament-ready</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Models/User.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">use</span> <span class="t-cls">Filament\Models\Contracts\FilamentUser</span>;
+<span class="t-kw">use</span> <span class="t-cls">Filament\Panel</span>;
+
+<span class="t-kw">class</span> <span class="t-cls">User</span> <span class="t-kw">extends</span> <span class="t-cls">Authenticatable</span> <span class="t-kw">implements</span> <span class="t-cls">FilamentUser</span>
+{
+    <span class="t-kw">use</span> <span class="t-cls">HasRoles</span>; <span class="t-cmt">// Spatie — added later</span>
+
+    <span class="t-kw">public function</span> <span class="t-fn">canAccessPanel</span>(<span class="t-cls">Panel</span> <span class="t-var">$panel</span>): <span class="t-kw">bool</span>
+    {
+        <span class="t-kw">return match</span>(<span class="t-var">$panel</span>-><span class="t-fn">getId</span>()) {
+            <span class="t-str">'admin'</span>    => <span class="t-var">$this</span>-><span class="t-fn">hasRole</span>(<span class="t-str">'admin'</span>),
+            <span class="t-str">'hr'</span>       => <span class="t-var">$this</span>-><span class="t-fn">hasAnyRole</span>([<span class="t-str">'admin'</span>, <span class="t-str">'hr'</span>]),
+            <span class="t-str">'employee'</span> => <span class="t-var">$this</span>-><span class="t-fn">hasAnyRole</span>([<span class="t-str">'admin'</span>, <span class="t-str">'hr'</span>, <span class="t-str">'employee'</span>]),
+            <span class="t-kw">default</span>    => <span class="t-kw">false</span>,
+        };
+    }
+}</pre></div>
+      </div>
+
+      <div class="info-box success">
+        <div class="info-icon">✅</div>
+        <div class="info-text"><strong>Test it</strong>Run <code style="font-family:var(--mono);background:rgba(255,255,255,.08);padding:1px 5px;border-radius:3px">php artisan serve</code> and visit <code style="font-family:var(--mono);background:rgba(255,255,255,.08);padding:1px 5px;border-radius:3px">http://localhost:8000/admin</code> — you should see the Filament login screen.</div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(0)">← Laravel Install</button>
+        <div class="progress-track"><div class="progress-fill" style="width:17%"></div></div>
+        <span class="step-counter">2 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(2)">Next: Database & Models →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 2: Database & Models ══════ -->
+    <div class="step-panel" id="panel-2">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(74,222,128,.1)">🗄️</div>
+        <div class="step-meta">
+          <div class="step-label">Step 3 — Data Layer</div>
+          <div class="step-title">Migrations & Models</div>
+          <div class="step-desc">Design the HRMS database schema with all core tables and Eloquent relationships</div>
+        </div>
+      </div>
+
+      <div class="sec-heading">3.1 Generate migrations</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash — artisan make:migration</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan make:model Department    -m
+<span class="t-cmd">php</span> artisan make:model Employee      -m
+<span class="t-cmd">php</span> artisan make:model LeaveRequest  -m
+<span class="t-cmd">php</span> artisan make:model Attendance    -m
+<span class="t-cmd">php</span> artisan make:model Payroll       -m
+<span class="t-cmd">php</span> artisan make:model Announcement  -m
+<span class="t-cmd">php</span> artisan make:model JobPosting    -m
+<span class="t-cmd">php</span> artisan make:model PerformanceReview -m</pre></div>
+      </div>
+
+      <div class="sec-heading">3.2 Schema overview</div>
+
+      <table class="mig-table">
+        <thead><tr><th>Table</th><th>Key Columns</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>employees</td><td>user_id, department_id, employee_no, position, salary, joined_at</td><td>Core employee profile linked to users</td></tr>
+          <tr><td>departments</td><td>name, code, manager_id, budget</td><td>Company org structure</td></tr>
+          <tr><td>leave_requests</td><td>employee_id, type, from, to, days, status, approved_by</td><td>Leave workflow</td></tr>
+          <tr><td>attendances</td><td>employee_id, date, clock_in, clock_out, status, hours</td><td>Daily time tracking</td></tr>
+          <tr><td>payrolls</td><td>employee_id, period, gross, deductions, net, paid_at</td><td>Monthly pay records</td></tr>
+          <tr><td>announcements</td><td>title, body, type, audience, published_by</td><td>Company-wide messages</td></tr>
+          <tr><td>job_postings</td><td>title, department_id, status, applicants</td><td>Recruitment pipeline</td></tr>
+          <tr><td>performance_reviews</td><td>employee_id, reviewer_id, period, score, goals</td><td>Appraisal cycles</td></tr>
+        </tbody>
+      </table>
+
+      <div class="sec-heading">3.3 Employee migration example</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 database/migrations/create_employees_table.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">public function</span> <span class="t-fn">up</span>(): <span class="t-kw">void</span>
+{
+    <span class="t-cls">Schema</span>::<span class="t-fn">create</span>(<span class="t-str">'employees'</span>, <span class="t-kw">function</span> (<span class="t-cls">Blueprint</span> <span class="t-var">$table</span>) {
+        <span class="t-var">$table</span>-><span class="t-fn">id</span>();
+        <span class="t-var">$table</span>-><span class="t-fn">foreignId</span>(<span class="t-str">'user_id'</span>)-><span class="t-fn">constrained</span>()-><span class="t-fn">cascadeOnDelete</span>();
+        <span class="t-var">$table</span>-><span class="t-fn">foreignId</span>(<span class="t-str">'department_id'</span>)-><span class="t-fn">nullable</span>()-><span class="t-fn">constrained</span>();
+        <span class="t-var">$table</span>-><span class="t-fn">string</span>(<span class="t-str">'employee_no'</span>)-><span class="t-fn">unique</span>(); <span class="t-cmt">// E-00001</span>
+        <span class="t-var">$table</span>-><span class="t-fn">string</span>(<span class="t-str">'position'</span>);
+        <span class="t-var">$table</span>-><span class="t-fn">enum</span>(<span class="t-str">'employment_type'</span>, [<span class="t-str">'full-time'</span>, <span class="t-str">'part-time'</span>, <span class="t-str">'contract'</span>]);
+        <span class="t-var">$table</span>-><span class="t-fn">decimal</span>(<span class="t-str">'salary'</span>, <span class="t-num">12</span>, <span class="t-num">2</span>);
+        <span class="t-var">$table</span>-><span class="t-fn">date</span>(<span class="t-str">'joined_at'</span>);
+        <span class="t-var">$table</span>-><span class="t-fn">enum</span>(<span class="t-str">'status'</span>, [<span class="t-str">'active'</span>, <span class="t-str">'inactive'</span>, <span class="t-str">'on_leave'</span>])-><span class="t-fn">default</span>(<span class="t-str">'active'</span>);
+        <span class="t-var">$table</span>-><span class="t-fn">string</span>(<span class="t-str">'avatar'</span>)-><span class="t-fn">nullable</span>();
+        <span class="t-var">$table</span>-><span class="t-fn">integer</span>(<span class="t-str">'leave_balance'</span>)-><span class="t-fn">default</span>(<span class="t-num">20</span>);
+        <span class="t-var">$table</span>-><span class="t-fn">timestamps</span>();
+        <span class="t-var">$table</span>-><span class="t-fn">softDeletes</span>();
+    });
+}</pre></div>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash — run migrations + seed</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan migrate
+<span class="t-cmd">php</span> artisan db:seed --class=HrmsSeeder</pre></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(1)">← Filament Install</button>
+        <div class="progress-track"><div class="progress-fill" style="width:25%"></div></div>
+        <span class="step-counter">3 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(3)">Next: Spatie Permissions →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 3: Spatie Permissions ══════ -->
+    <div class="step-panel" id="panel-3">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(248,113,113,.1)">🔑</div>
+        <div class="step-meta">
+          <div class="step-label">Step 4 — Auth & Roles</div>
+          <div class="step-title">Spatie Role & Permission</div>
+          <div class="step-desc">Install Spatie laravel-permission to define Admin, HR, and Employee roles with granular permissions</div>
+        </div>
+      </div>
+
+      <div class="sec-heading">4.1 Install Spatie</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">composer</span> require spatie/laravel-permission
+<span class="t-cmd">php</span> artisan vendor:publish --provider=<span class="t-str">"Spatie\Permission\PermissionServiceProvider"</span>
+<span class="t-cmd">php</span> artisan migrate</pre></div>
+      </div>
+
+      <div class="sec-heading">4.2 Role matrix</div>
+
+      <div class="role-grid">
+        <div class="role-card">
+          <div class="role-card-header"><div class="role-badge rb-admin">Admin</div></div>
+          <ul class="role-perms">
+            <li>Manage all employees</li>
+            <li>Run payroll</li>
+            <li>Manage departments</li>
+            <li>View all reports</li>
+            <li>Manage roles & perms</li>
+            <li>Access all panels</li>
+          </ul>
+        </div>
+        <div class="role-card">
+          <div class="role-card-header"><div class="role-badge rb-hr">HR Manager</div></div>
+          <ul class="role-perms">
+            <li>Approve leave requests</li>
+            <li>View attendance</li>
+            <li>Post announcements</li>
+            <li>Manage recruitment</li>
+            <li>Onboard employees</li>
+            <li class="no">Run payroll</li>
+          </ul>
+        </div>
+        <div class="role-card">
+          <div class="role-card-header"><div class="role-badge rb-emp">Employee</div></div>
+          <ul class="role-perms">
+            <li>View own profile</li>
+            <li>Submit leave requests</li>
+            <li>View own payslips</li>
+            <li>Clock in/out</li>
+            <li class="no">View other employees</li>
+            <li class="no">Admin panel access</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sec-heading">4.3 Seed roles & permissions</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 database/seeders/RolesPermissionsSeeder.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">use</span> <span class="t-cls">Spatie\Permission\Models\Role</span>;
+<span class="t-kw">use</span> <span class="t-cls">Spatie\Permission\Models\Permission</span>;
+
+<span class="t-kw">public function</span> <span class="t-fn">run</span>(): <span class="t-kw">void</span>
+{
+    <span class="t-var">$permissions</span> = [
+        <span class="t-str">'view employees'</span>,    <span class="t-str">'create employees'</span>,
+        <span class="t-str">'edit employees'</span>,    <span class="t-str">'delete employees'</span>,
+        <span class="t-str">'view leaves'</span>,       <span class="t-str">'approve leaves'</span>,
+        <span class="t-str">'view attendance'</span>,   <span class="t-str">'manage payroll'</span>,
+        <span class="t-str">'post announcements'</span>,<span class="t-str">'manage recruitment'</span>,
+        <span class="t-str">'view reports'</span>,      <span class="t-str">'manage settings'</span>,
+    ];
+
+    <span class="t-kw">foreach</span> (<span class="t-var">$permissions</span> <span class="t-kw">as</span> <span class="t-var">$perm</span>) {
+        <span class="t-cls">Permission</span>::<span class="t-fn">firstOrCreate</span>([<span class="t-str">'name'</span> => <span class="t-var">$perm</span>]);
+    }
+
+    <span class="t-var">$admin</span> = <span class="t-cls">Role</span>::<span class="t-fn">firstOrCreate</span>([<span class="t-str">'name'</span> => <span class="t-str">'admin'</span>]);
+    <span class="t-var">$admin</span>-><span class="t-fn">givePermissionTo</span>(<span class="t-cls">Permission</span>::<span class="t-fn">all</span>());
+
+    <span class="t-var">$hr</span> = <span class="t-cls">Role</span>::<span class="t-fn">firstOrCreate</span>([<span class="t-str">'name'</span> => <span class="t-str">'hr'</span>]);
+    <span class="t-var">$hr</span>-><span class="t-fn">givePermissionTo</span>([
+        <span class="t-str">'view employees'</span>, <span class="t-str">'view leaves'</span>, <span class="t-str">'approve leaves'</span>,
+        <span class="t-str">'view attendance'</span>, <span class="t-str">'post announcements'</span>, <span class="t-str">'manage recruitment'</span>,
+    ]);
+
+    <span class="t-var">$employee</span> = <span class="t-cls">Role</span>::<span class="t-fn">firstOrCreate</span>([<span class="t-str">'name'</span> => <span class="t-str">'employee'</span>]);
+    <span class="t-var">$employee</span>-><span class="t-fn">givePermissionTo</span>([<span class="t-str">'view leaves'</span>]);
+}</pre></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(2)">← Database</button>
+        <div class="progress-track"><div class="progress-fill" style="width:33%"></div></div>
+        <span class="step-counter">4 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(4)">Next: Multi-Panel Setup →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 4: Multi-Panel ══════ -->
+    <div class="step-panel" id="panel-4">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(251,191,36,.1)">🏛️</div>
+        <div class="step-meta">
+          <div class="step-label">Step 5 — Architecture</div>
+          <div class="step-title">Multi-Panel Setup</div>
+          <div class="step-desc">Configure 3 separate Filament panels — Admin, HR, and Employee — each with their own URL, middleware, and navigation</div>
+        </div>
+      </div>
+
+      <div class="sec-heading">5.1 Generate the three panels</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash — create panels</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan make:filament-panel admin
+<span class="t-cmd">php</span> artisan make:filament-panel hr
+<span class="t-cmd">php</span> artisan make:filament-panel employee</pre></div>
+      </div>
+
+      <div class="sec-heading">5.2 Configure AdminPanelProvider</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Providers/Filament/AdminPanelProvider.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">public function</span> <span class="t-fn">panel</span>(<span class="t-cls">Panel</span> <span class="t-var">$panel</span>): <span class="t-cls">Panel</span>
+{
+    <span class="t-kw">return</span> <span class="t-var">$panel</span>
+        -><span class="t-fn">id</span>(<span class="t-str">'admin'</span>)
+        -><span class="t-fn">path</span>(<span class="t-str">'admin'</span>)           <span class="t-cmt">// URL: /admin</span>
+        -><span class="t-fn">login</span>()
+        -><span class="t-fn">colors</span>([<span class="t-str">'primary'</span> => <span class="t-cls">Color</span>::<span class="t-fn">Indigo</span>])
+        -><span class="t-fn">brandName</span>(<span class="t-str">'HRMSphere Admin'</span>)
+        -><span class="t-fn">navigationGroups</span>([
+            <span class="t-cls">NavigationGroup</span>::<span class="t-fn">make</span>(<span class="t-str">'Overview'</span>),
+            <span class="t-cls">NavigationGroup</span>::<span class="t-fn">make</span>(<span class="t-str">'People'</span>),
+            <span class="t-cls">NavigationGroup</span>::<span class="t-fn">make</span>(<span class="t-str">'Payroll'</span>),
+            <span class="t-cls">NavigationGroup</span>::<span class="t-fn">make</span>(<span class="t-str">'Reports'</span>),
+        ])
+        -><span class="t-fn">discoverResources</span>(
+            <span class="t-fn">in</span>: <span class="t-fn">app_path</span>(<span class="t-str">'Filament/Admin/Resources'</span>),
+            <span class="t-fn">for</span>: <span class="t-str">'App\\Filament\\Admin\\Resources'</span>
+        )
+        -><span class="t-fn">discoverPages</span>(
+            <span class="t-fn">in</span>: <span class="t-fn">app_path</span>(<span class="t-str">'Filament/Admin/Pages'</span>),
+            <span class="t-fn">for</span>: <span class="t-str">'App\\Filament\\Admin\\Pages'</span>
+        )
+        -><span class="t-fn">discoverWidgets</span>(
+            <span class="t-fn">in</span>: <span class="t-fn">app_path</span>(<span class="t-str">'Filament/Admin/Widgets'</span>),
+            <span class="t-fn">for</span>: <span class="t-str">'App\\Filament\\Admin\\Widgets'</span>
+        )
+        -><span class="t-fn">middleware</span>([
+            <span class="t-str">'role:admin'</span>, <span class="t-cmt">// Spatie gate middleware</span>
+        ]);
+}</pre></div>
+      </div>
+
+      <div class="sec-heading">5.3 Panel URL structure</div>
+
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="feat-card-icon">🔴</div>
+          <div class="feat-card-title">/admin</div>
+          <div class="feat-card-desc">Full access — employees, payroll, reports, settings, roles</div>
+        </div>
+        <div class="feat-card">
+          <div class="feat-card-icon">🟡</div>
+          <div class="feat-card-title">/hr</div>
+          <div class="feat-card-desc">Leave approvals, attendance, recruitment, announcements</div>
+        </div>
+        <div class="feat-card">
+          <div class="feat-card-icon">🟢</div>
+          <div class="feat-card-title">/portal</div>
+          <div class="feat-card-desc">My profile, leave requests, payslips, attendance log</div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(3)">← Spatie Permissions</button>
+        <div class="progress-track"><div class="progress-fill" style="width:42%"></div></div>
+        <span class="step-counter">5 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(5)">Next: Employee Resource →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 5: Employee Resource ══════ -->
+    <div class="step-panel" id="panel-5">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(56,189,248,.1)">👥</div>
+        <div class="step-meta">
+          <div class="step-label">Step 6 — Admin Panel</div>
+          <div class="step-title">Employee Resource</div>
+          <div class="step-desc">Build the full CRUD resource for employee management with Filament Forms, Tables, and Infolist</div>
+        </div>
+      </div>
+
+      <div class="sec-heading">6.1 Generate the resource</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan make:filament-resource Employee \
+    --panel=admin \
+    --generate \
+    --soft-deletes \
+    --view</pre></div>
+      </div>
+
+      <div class="sec-heading">6.2 Form schema</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Filament/Admin/Resources/EmployeeResource.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">public static function</span> <span class="t-fn">form</span>(<span class="t-cls">Form</span> <span class="t-var">$form</span>): <span class="t-cls">Form</span>
+{
+    <span class="t-kw">return</span> <span class="t-var">$form</span>-><span class="t-fn">schema</span>([
+        <span class="t-cls">Tabs</span>::<span class="t-fn">make</span>()-><span class="t-fn">tabs</span>([
+
+            <span class="t-cls">Tab</span>::<span class="t-fn">make</span>(<span class="t-str">'Personal Info'</span>)-><span class="t-fn">schema</span>([
+                <span class="t-cls">FileUpload</span>::<span class="t-fn">make</span>(<span class="t-str">'avatar'</span>)-><span class="t-fn">image</span>()-><span class="t-fn">avatar</span>(),
+                <span class="t-cls">Select</span>::<span class="t-fn">make</span>(<span class="t-str">'user_id'</span>)
+                    -><span class="t-fn">relationship</span>(<span class="t-str">'user'</span>, <span class="t-str">'name'</span>)
+                    -><span class="t-fn">searchable</span>()
+                    -><span class="t-fn">preload</span>()
+                    -><span class="t-fn">required</span>(),
+                <span class="t-cls">TextInput</span>::<span class="t-fn">make</span>(<span class="t-str">'employee_no'</span>)
+                    -><span class="t-fn">default</span>(<span class="t-fn">fn</span>() => <span class="t-str">'E-'</span>.<span class="t-fn">str_pad</span>(<span class="t-cls">Employee</span>::<span class="t-fn">count</span>()+<span class="t-num">1</span>, <span class="t-num">5</span>, <span class="t-str">'0'</span>, <span class="t-cls">STR_PAD_LEFT</span>))
+                    -><span class="t-fn">disabled</span>()-><span class="t-fn">dehydrated</span>(),
+                <span class="t-cls">TextInput</span>::<span class="t-fn">make</span>(<span class="t-str">'position'</span>)-><span class="t-fn">required</span>(),
+            ]),
+
+            <span class="t-cls">Tab</span>::<span class="t-fn">make</span>(<span class="t-str">'Employment'</span>)-><span class="t-fn">schema</span>([
+                <span class="t-cls">Select</span>::<span class="t-fn">make</span>(<span class="t-str">'department_id'</span>)
+                    -><span class="t-fn">relationship</span>(<span class="t-str">'department'</span>, <span class="t-str">'name'</span>)
+                    -><span class="t-fn">searchable</span>()-><span class="t-fn">preload</span>(),
+                <span class="t-cls">Select</span>::<span class="t-fn">make</span>(<span class="t-str">'employment_type'</span>)
+                    -><span class="t-fn">options</span>([
+                        <span class="t-str">'full-time'</span> => <span class="t-str">'Full Time'</span>,
+                        <span class="t-str">'part-time'</span> => <span class="t-str">'Part Time'</span>,
+                        <span class="t-str">'contract'</span>  => <span class="t-str">'Contract'</span>,
+                    ]),
+                <span class="t-cls">TextInput</span>::<span class="t-fn">make</span>(<span class="t-str">'salary'</span>)
+                    -><span class="t-fn">numeric</span>()-><span class="t-fn">prefix</span>(<span class="t-str">'$'</span>),
+                <span class="t-cls">DatePicker</span>::<span class="t-fn">make</span>(<span class="t-str">'joined_at'</span>)-><span class="t-fn">required</span>(),
+                <span class="t-cls">Select</span>::<span class="t-fn">make</span>(<span class="t-str">'status'</span>)
+                    -><span class="t-fn">options</span>([
+                        <span class="t-str">'active'</span>   => <span class="t-str">'Active'</span>,
+                        <span class="t-str">'inactive'</span> => <span class="t-str">'Inactive'</span>,
+                        <span class="t-str">'on_leave'</span> => <span class="t-str">'On Leave'</span>,
+                    ])-><span class="t-fn">default</span>(<span class="t-str">'active'</span>),
+            ]),
+        ])-><span class="t-fn">columnSpanFull</span>(),
+    ]);
+}</pre></div>
+      </div>
+
+      <div class="sec-heading">6.3 Table with filters & actions</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Filament/Admin/Resources/EmployeeResource.php (table)</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">public static function</span> <span class="t-fn">table</span>(<span class="t-cls">Table</span> <span class="t-var">$table</span>): <span class="t-cls">Table</span>
+{
+    <span class="t-kw">return</span> <span class="t-var">$table</span>
+        -><span class="t-fn">columns</span>([
+            <span class="t-cls">ImageColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'avatar'</span>)-><span class="t-fn">circular</span>(),
+            <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'employee_no'</span>)-><span class="t-fn">badge</span>()-><span class="t-fn">color</span>(<span class="t-str">'gray'</span>),
+            <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'user.name'</span>)-><span class="t-fn">searchable</span>()-><span class="t-fn">sortable</span>(),
+            <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'department.name'</span>)-><span class="t-fn">badge</span>(),
+            <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'position'</span>)-><span class="t-fn">searchable</span>(),
+            <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'salary'</span>)-><span class="t-fn">money</span>(<span class="t-str">'USD'</span>)-><span class="t-fn">sortable</span>(),
+            <span class="t-cls">BadgeColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'status'</span>)
+                -><span class="t-fn">colors</span>([
+                    <span class="t-str">'success'</span> => <span class="t-str">'active'</span>,
+                    <span class="t-str">'warning'</span> => <span class="t-str">'on_leave'</span>,
+                    <span class="t-str">'danger'</span>  => <span class="t-str">'inactive'</span>,
+                ]),
+            <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'joined_at'</span>)-><span class="t-fn">date</span>()-><span class="t-fn">sortable</span>(),
+        ])
+        -><span class="t-fn">filters</span>([
+            <span class="t-cls">SelectFilter</span>::<span class="t-fn">make</span>(<span class="t-str">'department'</span>)-><span class="t-fn">relationship</span>(<span class="t-str">'department'</span>, <span class="t-str">'name'</span>),
+            <span class="t-cls">SelectFilter</span>::<span class="t-fn">make</span>(<span class="t-str">'status'</span>)->options([
+                <span class="t-str">'active'</span> => <span class="t-str">'Active'</span>, <span class="t-str">'on_leave'</span> => <span class="t-str">'On Leave'</span>,
+            ]),
+            <span class="t-cls">TrashedFilter</span>::<span class="t-fn">make</span>(),
+        ])
+        -><span class="t-fn">actions</span>([
+            <span class="t-cls">Tables\Actions\ViewAction</span>::<span class="t-fn">make</span>(),
+            <span class="t-cls">Tables\Actions\EditAction</span>::<span class="t-fn">make</span>(),
+            <span class="t-cls">Tables\Actions\DeleteAction</span>::<span class="t-fn">make</span>(),
+        ])
+        -><span class="t-fn">bulkActions</span>([
+            <span class="t-cls">Tables\Actions\BulkActionGroup</span>::<span class="t-fn">make</span>([
+                <span class="t-cls">ExportBulkAction</span>::<span class="t-fn">make</span>(), <span class="t-cmt">// CSV export</span>
+            ]),
+        ]);
+}</pre></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(4)">← Multi-Panel</button>
+        <div class="progress-track"><div class="progress-fill" style="width:50%"></div></div>
+        <span class="step-counter">6 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(6)">Next: Department Resource →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 6: Department ══════ -->
+    <div class="step-panel" id="panel-6">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(74,222,128,.1)">🏢</div>
+        <div class="step-meta">
+          <div class="step-label">Step 7 — Admin Panel</div>
+          <div class="step-title">Department Resource</div>
+          <div class="step-desc">Manage org structure, assign managers, and visualize headcount per department</div>
+        </div>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan make:filament-resource Department --panel=admin --generate</pre></div>
+      </div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Filament/Admin/Resources/DepartmentResource.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">public static function</span> <span class="t-fn">form</span>(<span class="t-cls">Form</span> <span class="t-var">$form</span>): <span class="t-cls">Form</span>
+{
+    <span class="t-kw">return</span> <span class="t-var">$form</span>-><span class="t-fn">schema</span>([
+        <span class="t-cls">Section</span>::<span class="t-fn">make</span>()-><span class="t-fn">columns</span>(<span class="t-num">2</span>)-><span class="t-fn">schema</span>([
+            <span class="t-cls">TextInput</span>::<span class="t-fn">make</span>(<span class="t-str">'name'</span>)-><span class="t-fn">required</span>(),
+            <span class="t-cls">TextInput</span>::<span class="t-fn">make</span>(<span class="t-str">'code'</span>)
+                -><span class="t-fn">unique</span>()-><span class="t-fn">maxLength</span>(<span class="t-num">5</span>)-><span class="t-fn">alphaDash</span>(),
+            <span class="t-cls">Select</span>::<span class="t-fn">make</span>(<span class="t-str">'manager_id'</span>)
+                -><span class="t-fn">relationship</span>(<span class="t-str">'manager'</span>, <span class="t-str">'name'</span>, <span class="t-fn">fn</span>(<span class="t-var">$q</span>) =>
+                    <span class="t-var">$q</span>-><span class="t-fn">whereHas</span>(<span class="t-str">'roles'</span>, <span class="t-fn">fn</span>(<span class="t-var">$r</span>) => <span class="t-var">$r</span>-><span class="t-fn">whereIn</span>(<span class="t-str">'name'</span>,[<span class="t-str">'admin'</span>,<span class="t-str">'hr'</span>]))
+                )
+                -><span class="t-fn">searchable</span>()-><span class="t-fn">preload</span>(),
+            <span class="t-cls">TextInput</span>::<span class="t-fn">make</span>(<span class="t-str">'budget'</span>)-><span class="t-fn">numeric</span>()-><span class="t-fn">prefix</span>(<span class="t-str">'$'</span>),
+        ]),
+
+        <span class="t-cls">Section</span>::<span class="t-fn">make</span>(<span class="t-str">'Employees'</span>)
+            -><span class="t-fn">schema</span>([
+                <span class="t-cls">RepeatableEntry</span>::<span class="t-fn">make</span>(<span class="t-str">'employees'</span>)
+                    -><span class="t-fn">schema</span>([
+                        <span class="t-cls">TextEntry</span>::<span class="t-fn">make</span>(<span class="t-str">'user.name'</span>),
+                        <span class="t-cls">TextEntry</span>::<span class="t-fn">make</span>(<span class="t-str">'position'</span>),
+                        <span class="t-cls">BadgeEntry</span>::<span class="t-fn">make</span>(<span class="t-str">'status'</span>),
+                    ])-><span class="t-fn">columns</span>(<span class="t-num">3</span>)
+            ]),
+    ]);
+}</pre></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(5)">← Employee Resource</button>
+        <div class="progress-track"><div class="progress-fill" style="width:58%"></div></div>
+        <span class="step-counter">7 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(7)">Next: Payroll Resource →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 7: Payroll ══════ -->
+    <div class="step-panel" id="panel-7">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(250,204,21,.1)">💰</div>
+        <div class="step-meta">
+          <div class="step-label">Step 8 — Admin Panel</div>
+          <div class="step-title">Payroll Resource & Action</div>
+          <div class="step-desc">Implement payroll processing with custom Filament Actions and bulk payslip generation</div>
+        </div>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan make:filament-resource Payroll --panel=admin --generate
+<span class="t-cmd">php</span> artisan make:filament-action RunPayrollAction --panel=admin</pre></div>
+      </div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Filament/Admin/Actions/RunPayrollAction.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">class</span> <span class="t-cls">RunPayrollAction</span> <span class="t-kw">extends</span> <span class="t-cls">Action</span>
+{
+    <span class="t-kw">public static function</span> <span class="t-fn">getDefaultName</span>(): ?<span class="t-kw">string</span>
+    {
+        <span class="t-kw">return</span> <span class="t-str">'run_payroll'</span>;
+    }
+
+    <span class="t-kw">protected function</span> <span class="t-fn">setUp</span>(): <span class="t-kw">void</span>
+    {
+        <span class="t-kw">parent</span>::<span class="t-fn">setUp</span>();
+
+        <span class="t-var">$this</span>
+            -><span class="t-fn">label</span>(<span class="t-str">'Run Payroll'</span>)
+            -><span class="t-fn">icon</span>(<span class="t-str">'heroicon-o-currency-dollar'</span>)
+            -><span class="t-fn">color</span>(<span class="t-str">'success'</span>)
+            -><span class="t-fn">requiresConfirmation</span>()
+            -><span class="t-fn">modalDescription</span>(<span class="t-str">'This will process payroll for ALL active employees.'</span>)
+            -><span class="t-fn">form</span>([
+                <span class="t-cls">Select</span>::<span class="t-fn">make</span>(<span class="t-str">'period'</span>)
+                    -><span class="t-fn">options</span>(<span class="t-fn">fn</span>() => <span class="t-fn">collect</span>(<span class="t-fn">range</span>(<span class="t-num">1</span>,<span class="t-num">12</span>))
+                        -><span class="t-fn">mapWithKeys</span>(<span class="t-fn">fn</span>(<span class="t-var">$m</span>) =>
+                            [<span class="t-var">$m</span> => <span class="t-fn">date</span>(<span class="t-str">'F'</span>, <span class="t-fn">mktime</span>(<span class="t-num">0</span>,<span class="t-num">0</span>,<span class="t-num">0</span>,<span class="t-var">$m</span>))]))
+                    -><span class="t-fn">required</span>(),
+            ])
+            -><span class="t-fn">action</span>(<span class="t-kw">function</span> (<span class="t-kw">array</span> <span class="t-var">$data</span>) {
+                <span class="t-cls">Employee</span>::<span class="t-fn">active</span>()-><span class="t-fn">each</span>(<span class="t-kw">function</span> (<span class="t-cls">Employee</span> <span class="t-var">$emp</span>) <span class="t-kw">use</span> (<span class="t-var">$data</span>) {
+                    <span class="t-var">$gross</span>  = <span class="t-var">$emp</span>->salary;
+                    <span class="t-var">$deduct</span> = <span class="t-var">$gross</span> * <span class="t-num">0.15</span>; <span class="t-cmt">// tax + benefits</span>
+                    <span class="t-cls">Payroll</span>::<span class="t-fn">create</span>([
+                        <span class="t-str">'employee_id'</span>  => <span class="t-var">$emp</span>->id,
+                        <span class="t-str">'period'</span>        => <span class="t-var">$data</span>[<span class="t-str">'period'</span>],
+                        <span class="t-str">'gross'</span>         => <span class="t-var">$gross</span>,
+                        <span class="t-str">'deductions'</span>    => <span class="t-var">$deduct</span>,
+                        <span class="t-str">'net'</span>           => <span class="t-var">$gross</span> - <span class="t-var">$deduct</span>,
+                        <span class="t-str">'paid_at'</span>       => <span class="t-fn">now</span>(),
+                    ]);
+                });
+
+                <span class="t-cls">Notification</span>::<span class="t-fn">make</span>()
+                    -><span class="t-fn">title</span>(<span class="t-str">'Payroll processed successfully!'</span>)
+                    -><span class="t-fn">success</span>()-><span class="t-fn">send</span>();
+            });
+    }
+}</pre></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(6)">← Department</button>
+        <div class="progress-track"><div class="progress-fill" style="width:67%"></div></div>
+        <span class="step-counter">8 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(8)">Next: Leave Management →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 8: Leave Management ══════ -->
+    <div class="step-panel" id="panel-8">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(251,146,60,.1)">🌴</div>
+        <div class="step-meta">
+          <div class="step-label">Step 9 — HR Panel</div>
+          <div class="step-title">Leave Management</div>
+          <div class="step-desc">Build leave request workflow — submit, approve/reject, track balances — with Filament Notifications</div>
+        </div>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan make:filament-resource LeaveRequest --panel=hr --generate
+<span class="t-cmd">php</span> artisan make:filament-resource LeaveRequest --panel=employee --generate</pre></div>
+      </div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Filament/Hr/Resources/LeaveRequestResource.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-cmt">// Table with Approve / Reject inline actions</span>
+-><span class="t-fn">actions</span>([
+    <span class="t-cls">Action</span>::<span class="t-fn">make</span>(<span class="t-str">'approve'</span>)
+        -><span class="t-fn">icon</span>(<span class="t-str">'heroicon-o-check-circle'</span>)
+        -><span class="t-fn">color</span>(<span class="t-str">'success'</span>)
+        -><span class="t-fn">visible</span>(<span class="t-fn">fn</span>(<span class="t-var">$record</span>) => <span class="t-var">$record</span>->status === <span class="t-str">'pending'</span>)
+        -><span class="t-fn">action</span>(<span class="t-kw">function</span> (<span class="t-cls">LeaveRequest</span> <span class="t-var">$record</span>) {
+            <span class="t-var">$record</span>-><span class="t-fn">update</span>([
+                <span class="t-str">'status'</span>      => <span class="t-str">'approved'</span>,
+                <span class="t-str">'approved_by'</span> => <span class="t-fn">auth</span>()-><span class="t-fn">id</span>(),
+                <span class="t-str">'approved_at'</span> => <span class="t-fn">now</span>(),
+            ]);
+            <span class="t-cmt">// Deduct from leave balance</span>
+            <span class="t-var">$record</span>->employee-><span class="t-fn">decrement</span>(<span class="t-str">'leave_balance'</span>, <span class="t-var">$record</span>->days);
+            <span class="t-cmt">// Send Filament notification to employee</span>
+            <span class="t-cls">Notification</span>::<span class="t-fn">make</span>()
+                -><span class="t-fn">title</span>(<span class="t-str">'Leave Approved!'</span>)
+                -><span class="t-fn">success</span>()
+                -><span class="t-fn">sendToDatabase</span>(<span class="t-var">$record</span>->employee->user);
+        }),
+
+    <span class="t-cls">Action</span>::<span class="t-fn">make</span>(<span class="t-str">'reject'</span>)
+        -><span class="t-fn">icon</span>(<span class="t-str">'heroicon-o-x-circle'</span>)
+        -><span class="t-fn">color</span>(<span class="t-str">'danger'</span>)
+        -><span class="t-fn">requiresConfirmation</span>()
+        -><span class="t-fn">visible</span>(<span class="t-fn">fn</span>(<span class="t-var">$record</span>) => <span class="t-var">$record</span>->status === <span class="t-str">'pending'</span>)
+        -><span class="t-fn">action</span>(<span class="t-kw">function</span> (<span class="t-cls">LeaveRequest</span> <span class="t-var">$record</span>) {
+            <span class="t-var">$record</span>-><span class="t-fn">update</span>([<span class="t-str">'status'</span> => <span class="t-str">'rejected'</span>]);
+            <span class="t-cls">Notification</span>::<span class="t-fn">make</span>()
+                -><span class="t-fn">title</span>(<span class="t-str">'Leave Rejected'</span>)
+                -><span class="t-fn">danger</span>()
+                -><span class="t-fn">sendToDatabase</span>(<span class="t-var">$record</span>->employee->user);
+        }),
+])</pre></div>
+      </div>
+
+      <div class="info-box tip">
+        <div class="info-icon">💡</div>
+        <div class="info-text"><strong>Employee-side leave form</strong>In the Employee panel, scope the resource query: <code style="font-family:var(--mono);background:rgba(255,255,255,.08);padding:1px 5px;border-radius:3px">->modifyQueryUsing(fn($q) => $q->where('employee_id', auth()->user()->employee->id))</code> so employees only see their own requests.</div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(7)">← Payroll</button>
+        <div class="progress-track"><div class="progress-fill" style="width:75%"></div></div>
+        <span class="step-counter">9 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(9)">Next: Attendance & Recruit →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 9: Attendance & Recruitment ══════ -->
+    <div class="step-panel" id="panel-9">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(56,189,248,.1)">🕐</div>
+        <div class="step-meta">
+          <div class="step-label">Step 10 — HR Panel</div>
+          <div class="step-title">Attendance & Recruitment</div>
+          <div class="step-desc">Build clock-in/out Livewire component and kanban-style recruitment pipeline</div>
+        </div>
+      </div>
+
+      <div class="sec-heading">10.1 Attendance Livewire widget</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmd">php</span> artisan make:filament-widget AttendanceWidget \
+    --panel=employee --livewire</pre></div>
+      </div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Filament/Employee/Widgets/AttendanceWidget.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">class</span> <span class="t-cls">AttendanceWidget</span> <span class="t-kw">extends</span> <span class="t-cls">Widget</span>
+{
+    <span class="t-kw">protected static string</span> <span class="t-var">$view</span> = <span class="t-str">'filament.employee.widgets.attendance'</span>;
+    <span class="t-kw">public</span> <span class="t-kw">bool</span> <span class="t-var">$isClockedIn</span> = <span class="t-kw">false</span>;
+    <span class="t-kw">public</span> ?<span class="t-kw">string</span> <span class="t-var">$clockInTime</span> = <span class="t-kw">null</span>;
+
+    <span class="t-kw">public function</span> <span class="t-fn">mount</span>(): <span class="t-kw">void</span>
+    {
+        <span class="t-var">$today</span> = <span class="t-cls">Attendance</span>::<span class="t-fn">where</span>(<span class="t-str">'employee_id'</span>, <span class="t-fn">auth</span>()-><span class="t-fn">user</span>()-><span class="t-var">employee</span>->id)
+            -><span class="t-fn">whereDate</span>(<span class="t-str">'date'</span>, <span class="t-fn">today</span>())-><span class="t-fn">first</span>();
+        <span class="t-var">$this</span>->isClockedIn = <span class="t-var">$today</span>?->clock_in && !<span class="t-var">$today</span>?->clock_out;
+        <span class="t-var">$this</span>->clockInTime = <span class="t-var">$today</span>?->clock_in?-><span class="t-fn">format</span>(<span class="t-str">'h:i A'</span>);
+    }
+
+    <span class="t-kw">public function</span> <span class="t-fn">clockIn</span>(): <span class="t-kw">void</span>
+    {
+        <span class="t-cls">Attendance</span>::<span class="t-fn">create</span>([
+            <span class="t-str">'employee_id'</span> => <span class="t-fn">auth</span>()-><span class="t-fn">user</span>()-><span class="t-var">employee</span>->id,
+            <span class="t-str">'date'</span>        => <span class="t-fn">today</span>(),
+            <span class="t-str">'clock_in'</span>    => <span class="t-fn">now</span>(),
+            <span class="t-str">'status'</span>      => <span class="t-fn">now</span>()-><span class="t-fn">format</span>(<span class="t-str">'H:i'</span>) > <span class="t-str">'09:00'</span> ? <span class="t-str">'late'</span> : <span class="t-str">'present'</span>,
+        ]);
+        <span class="t-var">$this</span>->isClockedIn = <span class="t-kw">true</span>;
+        <span class="t-var">$this</span>->clockInTime = <span class="t-fn">now</span>()-><span class="t-fn">format</span>(<span class="t-str">'h:i A'</span>);
+    }
+
+    <span class="t-kw">public function</span> <span class="t-fn">clockOut</span>(): <span class="t-kw">void</span>
+    {
+        <span class="t-var">$att</span> = <span class="t-cls">Attendance</span>::<span class="t-fn">where</span>(<span class="t-str">'employee_id'</span>, <span class="t-fn">auth</span>()-><span class="t-fn">user</span>()-><span class="t-var">employee</span>->id)
+            -><span class="t-fn">whereDate</span>(<span class="t-str">'date'</span>, <span class="t-fn">today</span>())-><span class="t-fn">first</span>();
+        <span class="t-var">$att</span>-><span class="t-fn">update</span>([
+            <span class="t-str">'clock_out'</span> => <span class="t-fn">now</span>(),
+            <span class="t-str">'hours'</span>     => <span class="t-fn">now</span>()-><span class="t-fn">diffInHours</span>(<span class="t-var">$att</span>->clock_in),
+        ]);
+        <span class="t-var">$this</span>->isClockedIn = <span class="t-kw">false</span>;
+    }
+}</pre></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(8)">← Leave Management</button>
+        <div class="progress-track"><div class="progress-fill" style="width:83%"></div></div>
+        <span class="step-counter">10 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(10)">Next: Employee Portal →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 10: Employee Portal ══════ -->
+    <div class="step-panel" id="panel-10">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(74,222,128,.1)">🙋</div>
+        <div class="step-meta">
+          <div class="step-label">Step 11 — Employee Panel</div>
+          <div class="step-title">Employee Self-Service Portal</div>
+          <div class="step-desc">Scoped resources for employees — their own leave, payslips, attendance, and performance</div>
+        </div>
+      </div>
+
+      <div class="sec-heading">11.1 Scope all resources to current employee</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Filament/Employee/Resources/PayrollResource.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">class</span> <span class="t-cls">PayrollResource</span> <span class="t-kw">extends</span> <span class="t-cls">Resource</span>
+{
+    <span class="t-kw">protected static</span> ?<span class="t-kw">string</span> <span class="t-var">$model</span> = <span class="t-cls">Payroll</span>::<span class="t-kw">class</span>;
+
+    <span class="t-kw">public static function</span> <span class="t-fn">getEloquentQuery</span>(): <span class="t-cls">Builder</span>
+    {
+        <span class="t-kw">return parent</span>::<span class="t-fn">getEloquentQuery</span>()
+            -><span class="t-fn">where</span>(<span class="t-str">'employee_id'</span>, <span class="t-fn">auth</span>()-><span class="t-fn">user</span>()-><span class="t-var">employee</span>->id);
+    }
+
+    <span class="t-kw">public static function</span> <span class="t-fn">table</span>(<span class="t-cls">Table</span> <span class="t-var">$table</span>): <span class="t-cls">Table</span>
+    {
+        <span class="t-kw">return</span> <span class="t-var">$table</span>
+            -><span class="t-fn">columns</span>([
+                <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'period'</span>),
+                <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'gross'</span>)-><span class="t-fn">money</span>(<span class="t-str">'USD'</span>),
+                <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'deductions'</span>)-><span class="t-fn">money</span>(<span class="t-str">'USD'</span>)->color(<span class="t-str">'danger'</span>),
+                <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'net'</span>)-><span class="t-fn">money</span>(<span class="t-str">'USD'</span>)->color(<span class="t-str">'success'</span>),
+                <span class="t-cls">TextColumn</span>::<span class="t-fn">make</span>(<span class="t-str">'paid_at'</span>)-><span class="t-fn">date</span>(),
+            ])
+            -><span class="t-fn">actions</span>([
+                <span class="t-cls">Action</span>::<span class="t-fn">make</span>(<span class="t-str">'download'</span>)
+                    -><span class="t-fn">icon</span>(<span class="t-str">'heroicon-o-arrow-down-tray'</span>)
+                    -><span class="t-fn">action</span>(<span class="t-kw">fn</span>(<span class="t-var">$record</span>) =>
+                        <span class="t-fn">response</span>()-><span class="t-fn">download</span>(
+                            <span class="t-fn">storage_path</span>(<span class="t-str">"payslips/{$record->id}.pdf"</span>)
+                        )
+                    ),
+            ]);
+    }
+}</pre></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(9)">← Attendance</button>
+        <div class="progress-track"><div class="progress-fill" style="width:92%"></div></div>
+        <span class="step-counter">11 / 12</span>
+        <button class="nav-btn primary" onclick="goStep(11)">Next: Widgets & Deploy →</button>
+      </div>
+    </div>
+
+    <!-- ══════ STEP 11: Widgets & Deploy ══════ -->
+    <div class="step-panel" id="panel-11">
+      <div class="step-header">
+        <div class="step-icon" style="background:rgba(167,139,250,.1)">📊</div>
+        <div class="step-meta">
+          <div class="step-label">Step 12 — Final</div>
+          <div class="step-title">Dashboard Widgets & Deploy</div>
+          <div class="step-desc">Add Filament stats overview, chart widgets, and deploy to production</div>
+        </div>
+      </div>
+
+      <div class="sec-heading">12.1 Admin stats overview widget</div>
+
+      <div class="code-file">
+        <div class="code-file-header">
+          <div class="file-path">📁 app/Filament/Admin/Widgets/HrStatsWidget.php</div>
+          <div class="file-lang lang-php">PHP</div>
+        </div>
+        <div class="code-file-body"><pre><span class="t-kw">class</span> <span class="t-cls">HrStatsWidget</span> <span class="t-kw">extends</span> <span class="t-cls">BaseWidget</span>
+{
+    <span class="t-kw">protected function</span> <span class="t-fn">getStats</span>(): <span class="t-kw">array</span>
+    {
+        <span class="t-kw">return</span> [
+            <span class="t-cls">Stat</span>::<span class="t-fn">make</span>(<span class="t-str">'Total Employees'</span>, <span class="t-cls">Employee</span>::<span class="t-fn">count</span>())
+                -><span class="t-fn">description</span>(<span class="t-str">'Across all departments'</span>)
+                -><span class="t-fn">descriptionIcon</span>(<span class="t-str">'heroicon-o-users'</span>)
+                -><span class="t-fn">color</span>(<span class="t-str">'primary'</span>)
+                -><span class="t-fn">chart</span>(<span class="t-cls">Employee</span>::<span class="t-fn">selectRaw</span>(<span class="t-str">'count(*)'</span>)
+                    -><span class="t-fn">groupBy</span>(<span class="t-fn">DB</span>::<span class="t-fn">raw</span>(<span class="t-str">'MONTH(created_at)'</span>))
+                    -><span class="t-fn">pluck</span>(<span class="t-str">'count(*)'</span>)-><span class="t-fn">toArray</span>()),
+
+            <span class="t-cls">Stat</span>::<span class="t-fn">make</span>(<span class="t-str">'Pending Leaves'</span>, <span class="t-cls">LeaveRequest</span>::<span class="t-fn">pending</span>()-><span class="t-fn">count</span>())
+                -><span class="t-fn">description</span>(<span class="t-str">'Awaiting approval'</span>)
+                -><span class="t-fn">descriptionIcon</span>(<span class="t-str">'heroicon-o-clock'</span>)
+                -><span class="t-fn">color</span>(<span class="t-str">'warning'</span>),
+
+            <span class="t-cls">Stat</span>::<span class="t-fn">make</span>(<span class="t-str">'Today Attendance'</span>,
+                    <span class="t-cls">Attendance</span>::<span class="t-fn">today</span>()-><span class="t-fn">present</span>()-><span class="t-fn">count</span>().<span class="t-str">'/'</span>.<span class="t-cls">Employee</span>::<span class="t-fn">active</span>()-><span class="t-fn">count</span>())
+                -><span class="t-fn">description</span>(<span class="t-str">'Present today'</span>)
+                -><span class="t-fn">descriptionIcon</span>(<span class="t-str">'heroicon-o-check-circle'</span>)
+                -><span class="t-fn">color</span>(<span class="t-str">'success'</span>),
+
+            <span class="t-cls">Stat</span>::<span class="t-fn">make</span>(<span class="t-str">'Monthly Payroll'</span>,
+                    <span class="t-str">'$'</span>.<span class="t-fn">number_format</span>(<span class="t-cls">Payroll</span>::<span class="t-fn">thisMonth</span>()-><span class="t-fn">sum</span>(<span class="t-str">'gross'</span>)))
+                -><span class="t-fn">description</span>(<span class="t-str">'Gross this month'</span>)
+                -><span class="t-fn">descriptionIcon</span>(<span class="t-str">'heroicon-o-currency-dollar'</span>)
+                -><span class="t-fn">color</span>(<span class="t-str">'info'</span>),
+        ];
+    }
+}</pre></div>
+      </div>
+
+      <div class="sec-heading">12.2 Deploy commands</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">bash — production deploy</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-cmt"># Optimise for production</span>
+<span class="t-cmd">composer</span> install --no-dev --optimize-autoloader
+<span class="t-cmd">php</span> artisan config:cache
+<span class="t-cmd">php</span> artisan route:cache
+<span class="t-cmd">php</span> artisan view:cache
+<span class="t-cmd">php</span> artisan filament:cache-components
+
+<span class="t-cmt"># Run final migrations + seed roles</span>
+<span class="t-cmd">php</span> artisan migrate --force
+<span class="t-cmd">php</span> artisan db:seed --class=RolesPermissionsSeeder --force
+
+<span class="t-cmt"># Build front-end assets</span>
+<span class="t-cmd">npm</span> run build
+
+<span class="t-good">✓ HRMSphere is live!</span>
+<span class="t-path">  /admin    → Admin panel</span>
+<span class="t-path">  /hr       → HR panel</span>
+<span class="t-path">  /portal   → Employee portal</span></pre></div>
+      </div>
+
+      <div class="sec-heading">12.3 Complete project structure</div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dots"><div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div></div>
+          <div class="terminal-title">Project file tree</div>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body"><pre><span class="t-path">app/
+├── Filament/
+│   ├── Admin/
+│   │   ├── Resources/
+│   │   │   ├── EmployeeResource.php
+│   │   │   ├── DepartmentResource.php
+│   │   │   ├── PayrollResource.php
+│   │   │   └── AnnouncementResource.php
+│   │   ├── Widgets/
+│   │   │   ├── HrStatsWidget.php
+│   │   │   └── HeadcountChartWidget.php
+│   │   └── Pages/
+│   │       └── AdminDashboard.php
+│   ├── Hr/
+│   │   ├── Resources/
+│   │   │   ├── LeaveRequestResource.php
+│   │   │   ├── AttendanceResource.php
+│   │   │   └── JobPostingResource.php
+│   │   └── Widgets/
+│   │       └── LeaveCalendarWidget.php
+│   └── Employee/
+│       ├── Resources/
+│       │   ├── LeaveRequestResource.php
+│       │   ├── PayrollResource.php
+│       │   └── AttendanceResource.php
+│       └── Widgets/
+│           └── AttendanceWidget.php
+├── Models/
+│   ├── Employee.php
+│   ├── Department.php
+│   ├── LeaveRequest.php
+│   ├── Attendance.php
+│   └── Payroll.php
+└── Providers/Filament/
+    ├── AdminPanelProvider.php
+    ├── HrPanelProvider.php
+    └── EmployeePanelProvider.php</span></pre></div>
+      </div>
+
+      <div class="info-box success">
+        <div class="info-icon">🎉</div>
+        <div class="info-text"><strong>Build Complete!</strong>You now have a full HRMS with 3 Filament panels, Spatie roles, Livewire widgets, leave workflows, payroll processing, attendance tracking, and recruitment pipeline — all in Laravel 11.</div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="goStep(10)">← Employee Portal</button>
+        <div class="progress-track"><div class="progress-fill" style="width:100%"></div></div>
+        <span class="step-counter">12 / 12</span>
+        <button class="nav-btn" style="background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.3);color:#4ade80" onclick="goStep(0)">↺ Start Over</button>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /layout -->
+
+<script>
+let current = 0;
+
+function goStep(n){
+  document.getElementById('panel-'+current).classList.remove('active');
+  document.getElementById('panel-'+n).classList.add('active');
+
+  document.querySelectorAll('.step-link').forEach((el,i) => {
+    el.classList.remove('active','done');
+    if(i === n) el.classList.add('active');
+    else if(i < n) el.classList.add('done');
+  });
+
+  current = n;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function copyCode(btn){
+  const pre = btn.closest('.terminal, .code-file').querySelector('pre');
+  const text = pre ? pre.innerText : '';
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'Copy';
+      btn.classList.remove('copied');
+    }, 1800);
+  });
+}
+</script>
+</body>
+</html>
